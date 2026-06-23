@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% set active_page = "settings" %}
+
+{% block title %}System Settings – Operations Console{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-bottom: 2rem;">
+    <h2 style="color: var(--accent); font-size: 1.1rem; letter-spacing: 0.1em; text-transform: uppercase;" data-i18n="ttl_core_settings">⚙️ Core Infrastructure Settings</h2>
+</div>
+
+<form action="/settings/save" method="post">
+    <div class="dashboard-grid">
+        
+        <!-- Left Column: Core Configuration -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <div class="ops-card">
+                <div class="ops-card-header">
+                    <h3 class="ops-card-title" data-i18n="ttl_mx_intel">MXToolbox Intelligence</h3>
+                </div>
+                <div class="ops-card-body">
+                    <div class="form-group">
+                        <label data-i18n="lbl_mxtoolbox_api">MXToolbox API Key</label>
+                        <input type="text" name="mxtoolbox_api_key" value="{{ settings.get('mxtoolbox_api_key', '') }}" placeholder="Your API Key" class="form-input" data-i18n="[placeholder]ph_api_key" />
+                        <small class="text-muted" data-i18n="txt_dnsbl_sync_d">Required for automated DNSBL (Blacklist) synchronization.</small>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="lbl_check_freq">Blacklist Scan Frequency (Hours)</label>
+                        <input type="number" name="blacklist_check_interval" value="{{ settings.blacklist_check_interval or 12 }}" min="1" class="form-input" />
+                        <small class="text-muted" data-i18n="txt_bg_cycle">Background cycle for global reputation checks.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ops-card">
+                <div class="ops-card-header">
+                    <h3 class="ops-card-title" data-i18n="ttl_alert_sys">Alert Notification System</h3>
+                </div>
+                <div class="ops-card-body">
+                    <div class="form-group">
+                        <label class="toggle-label" style="justify-content: flex-start; gap: 1rem;">
+                            <input type="checkbox" name="alert_enabled" value="on" {% if settings.alert_email.enabled %}checked{% endif %} class="toggle-input" />
+                            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                            <span data-i18n="lbl_enable_alerts">Enable Global Email Alerts</span>
+                        </label>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label data-i18n="lbl_smtp_smart">SMTP Smart Host</label>
+                            <input type="text" name="smtp_host" value="{{ settings.alert_email.smtp_host }}" placeholder="smtp.gmail.com" class="form-input" data-i18n="ph_smtp_host" />
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="lbl_port">Port</label>
+                            <input type="number" name="smtp_port" value="{{ settings.alert_email.smtp_port }}" placeholder="587" class="form-input" data-i18n="ph_smtp_port" />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label data-i18n="lbl_smtp_user">SMTP Username</label>
+                            <input type="text" name="smtp_user" value="{{ settings.alert_email.smtp_user }}" class="form-input" />
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="lbl_smtp_pass">SMTP Password</label>
+                            <input type="password" name="smtp_pass" value="{{ settings.alert_email.smtp_pass }}" class="form-input" />
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label data-i18n="lbl_env_from">Envelope From</label>
+                            <input type="email" name="from_email" value="{{ settings.alert_email.from_email }}" class="form-input" />
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="lbl_recip_addr">Recipient Address</label>
+                            <input type="email" name="to_email" value="{{ settings.alert_email.to_email }}" class="form-input" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Postfix & Performance -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <div class="ops-card" style="border-top: 4px solid var(--accent);">
+                <div class="ops-card-header">
+                    <h3 class="ops-card-title" data-i18n="ttl_mta_id">MTA Identity (Postfix)</h3>
+                </div>
+                <div class="ops-card-body">
+                    <div class="form-group">
+                        <label data-i18n="lbl_node_host">Node Hostname (myhostname)</label>
+                        <input type="text" name="myhostname" value="{{ postfix_identity.myhostname }}" placeholder="mta1.domain.com" class="form-input" data-i18n="ph_mta_host" />
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="lbl_ops_domain">Operational Domain (mydomain)</label>
+                        <input type="text" name="mydomain" value="{{ postfix_identity.mydomain }}" placeholder="domain.com" class="form-input" data-i18n="ph_mta_domain" />
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="lbl_trusted_net">Trusted Relay Networks (mynetworks)</label>
+                        <textarea name="mynetworks" rows="4" class="form-input mono" style="font-size: 0.8rem;">{{ mynetworks }}</textarea>
+                        <small class="text-muted" data-i18n="txt_cidr_note">Separate CIDR ranges by commas or spaces. Critical for preventing unauthorized relay.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ops-card">
+                <div class="ops-card-header">
+                    <h3 class="ops-card-title" data-i18n="ttl_perf_tuning">Performance Tuning</h3>
+                </div>
+                <div class="ops-card-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label data-i18n="lbl_max_recip">Max Recipients</label>
+                            <input type="number" name="recipient_limit" value="{{ postfix_limits.smtpd_recipient_limit }}" class="form-input" />
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="lbl_max_msg_size">Max Msg Size (MB)</label>
+                            <input type="number" name="message_size" value="{{ (postfix_limits.message_size_limit | int / 1024 / 1024) | round(0) | int }}" class="form-input" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label data-i18n="lbl_concur_limit">Concurrency Limit</label>
+                        <input type="number" name="dest_concurrency" value="{{ postfix_limits.default_destination_concurrency_limit }}" class="form-input" />
+                        <small class="text-muted" data-i18n="txt_concur_d">Simultaneous sessions per target domain.</small>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-full" style="height: 60px; font-size: 1.1rem; box-shadow: 0 4px 20px rgba(0,0,0,0.5);" data-i18n="btn_sync_cfg">💾 Synchronize Configuration</button>
+
+        </div>
+
+    </div>
+</form>
+
+<!-- USER MANAGEMENT SECTION -->
+<div class="ops-card" style="margin-top: 2rem; border-top: 4px solid var(--yellow);">
+    <div class="ops-card-header">
+        <h3 class="ops-card-title">👥 User Management</h3>
+    </div>
+    <div class="ops-card-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            <!-- Current Users List -->
+            <div>
+                <h4 class="small bold uppercase text-muted mb-3">Authorized Personnel</h4>
+                <table class="ip-table-premium" style="width: 100%; border-spacing: 0 0.2rem;">
+                    <thead>
+                        <tr style="background: transparent;">
+                            <th class="small text-muted">Username</th>
+                            <th class="small text-muted">Role</th>
+                            <th class="small text-muted text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for uname, info in users.items() %}
+                        <tr style="background: rgba(255,255,255,0.02);">
+                            <td class="bold">{{ uname }}</td>
+                            <td><span class="badge badge-blue small">{{ info.role | upper }}</span></td>
+                            <td class="text-right">
+                                <form action="/settings/users/delete" method="post" onsubmit="return confirm('Delete this user?')">
+                                    <input type="hidden" name="username" value="{{ uname }}">
+                                    <button type="submit" class="btn btn-secondary btn-xs text-danger">✕</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Add User Form -->
+            <div style="border-left: 1px solid var(--border); padding-left: 2rem;">
+                <h4 class="small bold uppercase text-muted mb-3">Provision New Access</h4>
+                <form action="/settings/users/add" method="post" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Login Username</label>
+                        <input type="text" name="username" class="form-input" placeholder="e.g. jdoe" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Secure Password</label>
+                        <input type="password" name="password" class="form-input" required>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-full">🚀 Add User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="ops-card" style="margin-top: 2rem; background: var(--bg-hover);">
+    <div class="ops-card-header">
+        <h3 class="ops-card-title" data-i18n="ttl_maint_verif">Maintenance & Verification</h3>
+    </div>
+    <div class="ops-card-body" style="display: flex; gap: 1rem;">
+        <form action="/settings/test-email" method="post">
+            <button type="submit" class="btn btn-secondary" data-i18n="btn_test_dispatch">📨 Test Alert Dispatch</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
